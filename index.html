@@ -1,0 +1,779 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nexus Medical Center — AI-Powered HMS</title>
+<style>
+  :root{
+    --brand:#4f46e5; --brand-dark:#3730a3; --brand-soft:#eef2ff;
+    --ai1:#4f46e5; --ai2:#7c3aed; --ai3:#0d9488;
+    --ink:#1e293b; --muted:#64748b; --line:#e2e8f0;
+    --bg:#f1f5f9; --card:#ffffff; --ok:#16a34a; --warn:#d97706; --danger:#dc2626; --info:#2563eb;
+    --sidebar-w:256px;
+  }
+  *{box-sizing:border-box}
+  .hide{display:none!important}
+  html,body{margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--ink);background:var(--bg);font-size:14px;line-height:1.5}
+  a{color:var(--brand);text-decoration:none}
+  button{font-family:inherit}
+  .app{display:grid;grid-template-columns:var(--sidebar-w) 1fr;min-height:100vh}
+
+  /* Sidebar */
+  .sidebar{background:linear-gradient(180deg,#1e1b4b,#312e81);color:#c7d2fe;display:flex;flex-direction:column;position:sticky;top:0;height:100vh;overflow:hidden}
+  .brand{display:flex;align-items:center;gap:11px;padding:18px 18px 14px;border-bottom:1px solid rgba(255,255,255,.08)}
+  .brand .logo{width:36px;height:36px;border-radius:9px;background:linear-gradient(135deg,var(--ai1),var(--ai2));display:grid;place-items:center;color:#fff;font-weight:700;font-size:16px;box-shadow:0 4px 12px rgba(79,70,229,.5)}
+  .brand .name{font-weight:700;color:#fff;font-size:15px;line-height:1.1}
+  .brand .sub{font-size:11px;color:#a5b4fc}
+  .nav{flex:1;overflow-y:auto;padding:10px 8px}
+  .nav .group{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#818cf8;padding:12px 10px 6px}
+  .nav a{display:flex;align-items:center;gap:11px;padding:9px 10px;border-radius:8px;color:#c7d2fe;font-size:13px;cursor:pointer;white-space:nowrap}
+  .nav a .ic{width:18px;text-align:center;font-size:15px}
+  .nav a:hover{background:rgba(255,255,255,.07);color:#fff}
+  .nav a.active{background:linear-gradient(90deg,var(--brand),var(--ai2));color:#fff;box-shadow:0 3px 10px rgba(79,70,229,.4)}
+  .nav a .badge{margin-left:auto;background:var(--danger);color:#fff;font-size:10px;border-radius:10px;padding:1px 7px}
+  .nav a.ai{background:linear-gradient(90deg,rgba(124,58,237,.35),rgba(13,148,136,.25));border:1px solid rgba(167,139,250,.4)}
+  .nav a.ai:hover{background:linear-gradient(90deg,rgba(124,58,237,.5),rgba(13,148,136,.35))}
+  .sidefoot{padding:10px 14px;border-top:1px solid rgba(255,255,255,.08);font-size:11px;color:#a5b4fc}
+
+  /* Main */
+  .main{display:flex;flex-direction:column;min-width:0}
+  .topbar{height:58px;background:var(--card);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:14px;padding:0 18px;position:sticky;top:0;z-index:20}
+  .burger{display:none;font-size:22px;cursor:pointer;color:var(--muted)}
+  .crumb{font-weight:600;font-size:15px}
+  .crumb small{color:var(--muted);font-weight:400;font-size:12px;margin-left:8px}
+  .search{margin-left:auto;display:flex;align-items:center;gap:8px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:7px 11px;width:230px}
+  .search input{border:0;background:transparent;outline:0;width:100%;font-size:13px}
+  .topicon{position:relative;font-size:18px;cursor:pointer;color:var(--muted);background:none;border:0}
+  .topicon .dot{position:absolute;top:-3px;right:-4px;background:var(--danger);color:#fff;font-size:9px;border-radius:8px;padding:0 4px}
+  .aibtn{display:flex;align-items:center;gap:7px;background:linear-gradient(90deg,var(--ai1),var(--ai2));color:#fff;border:0;padding:7px 13px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;box-shadow:0 3px 10px rgba(79,70,229,.35)}
+  .avatar{display:flex;align-items:center;gap:9px;cursor:pointer}
+  .avatar .pic{width:32px;height:32px;border-radius:50%;background:var(--brand-soft);color:var(--brand-dark);display:grid;place-items:center;font-weight:700;font-size:13px}
+  .avatar .who small{display:block;color:var(--muted);font-size:11px}
+
+  .content{padding:20px;max-width:1300px;margin:0 auto;width:100%;min-width:0}
+
+  /* Cards / stat */
+  .grid{display:grid;gap:14px;min-width:0}
+  .grid>*{min-width:0}
+  .stats{grid-template-columns:repeat(4,1fr)}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:6px}
+  .stat .label{color:var(--muted);font-size:12px}
+  .stat .val{font-size:26px;font-weight:700}
+  .stat .trend{font-size:12px}
+  .stat .trend.up{color:var(--ok)} .stat .trend.dn{color:var(--danger)}
+  .stat .icbox{width:38px;height:38px;border-radius:9px;display:grid;place-items:center;font-size:18px;align-self:flex-start;margin-bottom:2px}
+  .icbox.b{background:#e8f0fe;color:#1967d2} .icbox.g{background:#e6f4ea;color:#137333}
+  .icbox.o{background:#fef3e2;color:#b26a00} .icbox.p{background:#f3e8fe;color:#8430ce}
+
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-top:14px}
+  .panel h3{margin:0 0 12px;font-size:15px;display:flex;align-items:center;gap:8px}
+  .panel h3 .more{margin-left:auto;font-size:12px;color:var(--muted);font-weight:400}
+  .charts{grid-template-columns:1.4fr 1fr}.ops{grid-template-columns:repeat(3,1fr)}
+
+  /* Table */
+  .toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+  .btn{border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 13px;border-radius:8px;font-size:13px;cursor:pointer;display:inline-flex;align-items:center;gap:7px}
+  .btn:hover{background:var(--bg)}
+  .btn.primary{background:var(--brand);border-color:var(--brand);color:#fff}
+  .btn.primary:hover{background:var(--brand-dark)}
+  .btn.sm{padding:4px 9px;font-size:12px}
+  .btn.danger{color:var(--danger);border-color:#fecaca}
+  .btn.danger:hover{background:#fef2f2}
+  .field{display:flex;align-items:center;gap:7px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:7px 11px}
+  .field input,.field select{border:0;background:transparent;outline:0;font-size:13px}
+  .tbl-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
+  table{width:100%;border-collapse:collapse;font-size:13px;min-width:560px}
+  thead th{background:#f1f5f9;text-align:left;padding:10px 12px;font-weight:600;color:#475569;white-space:nowrap;border-bottom:1px solid var(--line)}
+  tbody td{padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+  tbody tr:hover{background:#f8fafc}
+  .pill{display:inline-block;padding:2px 9px;border-radius:20px;font-size:11px;font-weight:600}
+  .pill.ok{background:#e6f4ea;color:#137333} .pill.warn{background:#fef3e2;color:#b26a00}
+  .pill.danger{background:#fde8e8;color:#b42318} .pill.info{background:#e8f0fe;color:#1967d2}
+  .pill.mute{background:#eef1f4;color:#555} .pill.ai{background:#ede9fe;color:#6d28d9}
+  .rowacts{display:flex;gap:5px}
+
+  /* Modal */
+  .overlay{position:fixed;inset:0;background:rgba(30,27,75,.5);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
+  .overlay.show{display:flex}
+  .modal{background:#fff;border-radius:14px;width:100%;max-width:560px;max-height:88vh;overflow:auto}
+  .modal .head{padding:16px 18px;border-bottom:1px solid var(--line);display:flex;align-items:center}
+  .modal .head h3{margin:0;font-size:16px} .modal .head .x{margin-left:auto;cursor:pointer;font-size:20px;color:var(--muted);background:none;border:0}
+  .modal .body{padding:18px}
+  .form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+  .form-row.full{grid-template-columns:1fr}
+  .fg label{display:block;font-size:12px;color:var(--muted);margin-bottom:4px}
+  .fg input,.fg select,.fg textarea{width:100%;border:1px solid var(--line);border-radius:8px;padding:9px 11px;font-size:13px;outline:0;font-family:inherit}
+  .fg input:focus,.fg select:focus,.fg textarea:focus{border-color:var(--brand)}
+  .modal .foot{padding:12px 18px;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:8px}
+
+  /* Bill Designer */
+  .bill-designer-overlay{position:fixed;inset:0;background:rgba(15,23,42,.62);display:none;align-items:center;justify-content:center;z-index:55;padding:18px}
+  .bill-designer-overlay.show{display:flex}
+  .bill-designer{width:min(1180px,96vw);height:min(760px,92vh);background:#fff;border-radius:14px;overflow:hidden;display:grid;grid-template-columns:280px 1fr}
+  .bill-sidebar{background:#f8fafc;border-right:1px solid var(--line);display:flex;flex-direction:column}
+  .bill-sidebar-head{padding:16px;border-bottom:1px solid var(--line);display:flex;align-items:center}
+  .bill-sidebar-head h3{margin:0;font-size:15px}
+  .bill-sidebar-head button{margin-left:auto}
+  .bill-controls{padding:14px;overflow-y:auto;display:flex;flex-direction:column;gap:12px}
+  .bill-control label{display:block;font-size:11px;font-weight:600;color:var(--muted);margin-bottom:5px;text-transform:uppercase;letter-spacing:.04em}
+  .bill-control input,.bill-control select,.bill-control textarea{width:100%;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:12px;font-family:inherit;background:#fff}
+  .bill-control textarea{resize:vertical;min-height:60px}
+  .swatches{display:flex;gap:7px}
+  .swatch{width:28px;height:28px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px var(--line);cursor:pointer}
+  .swatch.active{box-shadow:0 0 0 2px var(--ink)}
+  .bill-preview-wrap{background:#e8edf3;padding:24px;overflow:auto}
+  .bill-preview-toolbar{height:42px;display:flex;align-items:center;justify-content:flex-end;gap:8px}
+  .bill-paper{width:700px;min-height:780px;margin:0 auto;background:#fff;box-shadow:0 8px 30px rgba(15,23,42,.15);padding:42px 48px;color:#1f2937}
+  .bill-head{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:3px solid var(--bill-color,#4f46e5);padding-bottom:22px}
+  .bill-brand{display:flex;align-items:center;gap:12px}
+  .bill-logo{width:48px;height:48px;border-radius:10px;background:var(--bill-color,#4f46e5);color:#fff;display:grid;place-items:center;font-size:22px;font-weight:700}
+  .bill-brand-name{font-size:19px;font-weight:700}
+  .bill-brand-meta{font-size:11px;color:#64748b;margin-top:3px}
+  .bill-title{text-align:right}
+  .bill-title h2{margin:0;font-size:28px;letter-spacing:.08em;color:var(--bill-color,#4f46e5)}
+  .bill-title div{font-size:12px;color:#64748b;margin-top:5px}
+  .bill-info{display:grid;grid-template-columns:1fr 1fr;gap:30px;margin:24px 0}
+  .bill-info h4{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:#64748b;margin:0 0 8px}
+  .bill-info p{margin:2px 0;font-size:13px}
+  .bill-meta{text-align:right}
+  .bill-table{width:100%;border-collapse:collapse;font-size:13px}
+  .bill-table th{background:var(--bill-color,#4f46e5);color:#fff;text-align:left;padding:10px 12px}
+  .bill-table th:last-child,.bill-table td:last-child{text-align:right}
+  .bill-table td{padding:12px;border-bottom:1px solid #e2e8f0}
+  .bill-totals{width:280px;margin:20px 0 0 auto}
+  .bill-total-row{display:flex;justify-content:space-between;padding:7px 0;font-size:13px}
+  .bill-total-row.grand{border-top:2px solid #1f2937;margin-top:5px;padding-top:12px;font-size:17px;font-weight:700}
+  .bill-footer{margin-top:38px;border-top:1px solid #e2e8f0;padding-top:16px;display:flex;justify-content:space-between;gap:20px;font-size:11px;color:#64748b}
+  .bill-signature{text-align:right}
+  .bill-signature-line{width:180px;border-top:1px solid #64748b;margin:38px 0 5px auto}
+
+  @media print{
+    body>*:not(.bill-designer-overlay){display:none!important}
+    .bill-designer-overlay{position:absolute!important;inset:0!important;background:#fff!important;display:block!important;padding:0!important}
+    .bill-designer{width:100%!important;height:auto!important;display:block!important}
+    .bill-sidebar,.bill-preview-toolbar{display:none!important}
+    .bill-preview-wrap{padding:0!important;background:#fff!important;overflow:visible!important}
+    .bill-paper{width:100%!important;min-height:0!important;margin:0!important;box-shadow:none!important}
+  }
+
+  .note{background:var(--brand-soft);border:1px solid #c7d2fe;border-radius:10px;padding:12px 14px;font-size:13px;color:#312e81;margin-bottom:14px}
+
+  /* AI drawer */
+  .aidrawer{position:fixed;top:0;right:0;height:100vh;width:440px;max-width:92vw;background:var(--card);box-shadow:-12px 0 40px rgba(0,0,0,.2);transform:translateX(100%);transition:transform .25s;z-index:45;display:flex;flex-direction:column}
+  .aidrawer.open{transform:none}
+  .aihead{padding:14px 16px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px;background:linear-gradient(90deg,var(--ai1),var(--ai2));color:#fff}
+  .aihead .lg{width:34px;height:34px;border-radius:8px;background:rgba(255,255,255,.18);display:grid;place-items:center;font-weight:700}
+  .aihead .tt{font-weight:700;font-size:15px} .aihead .tt small{display:block;font-weight:400;font-size:11px;opacity:.85}
+  .aihead .x{margin-left:auto;cursor:pointer;font-size:22px;background:none;border:0;color:#fff}
+  .aitabs{display:flex;border-bottom:1px solid var(--line)}
+  .aitabs button{flex:1;padding:10px;background:none;border:0;border-bottom:2px solid transparent;font-size:13px;color:var(--muted);cursor:pointer}
+  .aitabs button.active{color:var(--brand);border-bottom-color:var(--brand);font-weight:600}
+  .aibody{flex:1;overflow-y:auto}
+  .aipad{padding:16px}
+  .chat{display:flex;flex-direction:column;gap:10px}
+  .msg{max-width:88%;padding:10px 12px;border-radius:12px;font-size:13px;line-height:1.55;white-space:normal;word-wrap:break-word}
+  .msg.user{align-self:flex-end;background:var(--brand);color:#fff;border-bottom-right-radius:3px}
+  .msg.ai{align-self:flex-start;background:#f5f3ff;border:1px solid #ddd6fe;border-bottom-left-radius:3px}
+  .msg.ai b{color:#6d28d9}
+  .trace{align-self:flex-start;max-width:88%;font-size:11.5px;color:var(--muted);background:#f8fafc;border:1px dashed var(--line);border-radius:8px;padding:8px 11px}
+  .trace .step{margin:2px 0}
+  .trace .step b{color:var(--brand)}
+  .trace .toolres{color:#0d9488;font-family:monospace;font-size:10.5px;margin-left:14px;display:block}
+  .aifoot{border-top:1px solid var(--line);padding:10px 12px;display:flex;gap:8px;align-items:flex-end;background:#fafafa}
+  .aifoot textarea{flex:1;border:1px solid var(--line);border-radius:9px;padding:9px 11px;font-size:13px;resize:none;outline:0;font-family:inherit;max-height:90px}
+  .aifoot textarea:focus{border-color:var(--brand)}
+  .aifoot .send{background:linear-gradient(90deg,var(--ai1),var(--ai2));color:#fff;border:0;border-radius:9px;padding:9px 14px;font-weight:600;cursor:pointer}
+  .chips{display:flex;gap:7px;flex-wrap:wrap;padding:0 12px 10px}
+  .chip{font-size:11.5px;border:1px solid var(--line);background:#fff;border-radius:14px;padding:5px 11px;cursor:pointer;color:var(--ink)}
+  .chip:hover{border-color:var(--brand);color:var(--brand)}
+  .briefing{font-size:13px;line-height:1.6}
+  .briefing h2{font-size:17px;color:var(--brand-dark);margin:0 0 10px}
+  .briefing h3{font-size:13.5px;color:var(--brand);margin:14px 0 4px;text-transform:uppercase;letter-spacing:.03em}
+  .briefing p{margin:0 0 8px;color:#334155}
+  .briefing ol{margin:0 0 8px;padding-left:20px}
+  .briefing ol li{margin-bottom:5px;color:#334155}
+  .briefing .ai-tag{display:inline-block;background:linear-gradient(90deg,var(--ai1),var(--ai2));color:#fff;font-size:10px;padding:2px 8px;border-radius:10px;margin-bottom:10px;font-weight:600}
+  .typing{align-self:flex-start;font-size:12px;color:var(--muted);padding:8px 12px}
+  .typing span{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--brand);margin:0 1px;animation:bk 1s infinite}
+  .typing span:nth-child(2){animation-delay:.2s} .typing span:nth-child(3){animation-delay:.4s}
+  @keyframes bk{0%,60%,100%{opacity:.3}30%{opacity:1}}
+
+  .loginwrap{min-height:100vh;display:grid;place-items:center;background:radial-gradient(circle at 30% 20%,#312e81,#1e1b4b 60%)}
+  .login{background:#fff;border-radius:18px;width:100%;max-width:390px;padding:28px;box-shadow:0 24px 70px rgba(0,0,0,.4)}
+  .login h2{margin:0 0 4px;font-size:20px} .login p{margin:0 0 18px;color:var(--muted);font-size:13px}
+  .roles{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
+  .rolebtn{border:1px solid var(--line);border-radius:8px;padding:9px;font-size:12px;cursor:pointer;background:#fff;text-align:center}
+  .rolebtn:hover{border-color:var(--brand)}
+  .rolebtn.sel{background:var(--brand-soft);border-color:var(--brand);color:var(--brand-dark);font-weight:600}
+
+  @media (max-width:1024px){.stats{grid-template-columns:repeat(2,1fr)}.charts{grid-template-columns:1fr}.ops{grid-template-columns:1fr 1fr}}
+  @media (max-width:760px){
+    .app{grid-template-columns:1fr}
+    .sidebar{position:fixed;left:0;top:0;width:var(--sidebar-w);transform:translateX(-100%);transition:.2s;z-index:60}
+    .sidebar.open{transform:none}
+    .burger{display:block}
+    .search{display:none}
+    .stats{grid-template-columns:1fr 1fr}
+    .ops{grid-template-columns:1fr}
+    .form-row{grid-template-columns:1fr}
+    .aidrawer{width:100%}
+  }
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div class="loginwrap" id="loginwrap">
+  <div class="login">
+    <div style="display:flex;align-items:center;gap:11px;margin-bottom:16px">
+      <div style="width:42px;height:42px;border-radius:10px;background:linear-gradient(135deg,var(--ai1),var(--ai2));display:grid;place-items:center;color:#fff;font-weight:700;box-shadow:0 6px 18px rgba(79,70,229,.5)">N</div>
+      <div><div style="font-weight:700;font-size:16px">Nexus Medical Center</div><div style="font-size:11px;color:var(--muted)">AI-Powered Hospital Management</div></div>
+    </div>
+    <h2>Sign in</h2>
+    <p>Demo build — pick a role, any password. Data saves to your browser.</p>
+    <div class="roles" id="roles">
+      <div class="rolebtn sel" data-role="Admin">Admin</div>
+      <div class="rolebtn" data-role="Doctor">Doctor</div>
+      <div class="rolebtn" data-role="Receptionist">Receptionist</div>
+      <div class="rolebtn" data-role="Pharmacist">Pharmacist</div>
+      <div class="rolebtn" data-role="Accountant">Accountant</div>
+      <div class="rolebtn" data-role="Nurse">Nurse</div>
+    </div>
+    <div class="fg" style="margin-bottom:10px"><label>Email</label><input id="lemail" value="admin@nexusmedical.in"></div>
+    <div class="fg" style="margin-bottom:14px"><label>Password</label><input type="password" value="demo123"></div>
+    <button class="btn primary" style="width:100%;justify-content:center" onclick="doLogin()">Sign in</button>
+    <div style="margin-top:14px;font-size:11px;color:var(--muted);text-align:center">Rebranded from demo.smart-hospital.in · Built with agentic AI (Nexa)</div>
+  </div>
+</div>
+
+<!-- APP -->
+<div class="app hide" id="app">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="logo">N</div>
+      <div><div class="name">Nexus Medical</div><div class="sub">Center · AI-Powered HMS</div></div>
+    </div>
+    <nav class="nav" id="nav"></nav>
+    <div class="sidefoot">v2.0 · Nexa AI built-in</div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div class="burger" onclick="document.getElementById('sidebar').classList.toggle('open')">☰</div>
+      <div class="crumb" id="crumb">Dashboard <small id="crumbSub">Operations overview</small></div>
+      <div class="search"><span>🔍</span><input placeholder="Search..."></div>
+      <button class="aibtn" onclick="openAI()">✦ Nexa AI</button>
+      <div class="avatar"><div class="pic" id="avpic">AD</div><div class="who"><div id="avname">Admin</div><small id="avrole">Administrator</small></div></div>
+    </header>
+
+    <main class="content" id="content"></main>
+  </div>
+</div>
+
+<!-- Modal -->
+<div class="overlay" id="overlay" onclick="if(event.target===this)closeModal()">
+  <div class="modal">
+    <div class="head"><h3 id="modalTitle">Add</h3><button class="x" onclick="closeModal()">×</button></div>
+    <div class="body" id="modalBody"></div>
+    <div class="foot"><button class="btn" onclick="closeModal()">Cancel</button><button class="btn primary" onclick="saveModal()">Save</button></div>
+  </div>
+</div>
+
+<!-- Bill Designer -->
+<div class="bill-designer-overlay" id="billDesignerOverlay" onclick="if(event.target===this)closeBillDesigner()">
+  <div class="bill-designer">
+    <aside class="bill-sidebar">
+      <div class="bill-sidebar-head"><h3>Bill Designer</h3><button class="btn sm" onclick="closeBillDesigner()">×</button></div>
+      <div class="bill-controls">
+        <div class="bill-control"><label>Invoice</label><select id="billInvoice" onchange="updateBillPreview()">${''}</select></div>
+        <div class="bill-control"><label>Hospital name</label><input id="billHospital" value="Nexus Medical Center" oninput="updateBillPreview()"></div>
+        <div class="bill-control"><label>Address</label><textarea id="billAddress" oninput="updateBillPreview()">123 Health Avenue, Chennai, Tamil Nadu 600001&#10;+91 44 1234 5678 · billing@nexusmedical.in</textarea></div>
+        <div class="bill-control"><label>Accent color</label><div class="swatches">
+          <span class="swatch active" data-color="#4f46e5" style="background:#4f46e5" onclick="selectBillColor(this)"></span>
+          <span class="swatch" data-color="#0d9488" style="background:#0d9488" onclick="selectBillColor(this)"></span>
+          <span class="swatch" data-color="#2563eb" style="background:#2563eb" onclick="selectBillColor(this)"></span>
+          <span class="swatch" data-color="#be123c" style="background:#be123c" onclick="selectBillColor(this)"></span>
+        </div></div>
+        <div class="bill-control"><label>Payment terms</label><textarea id="billTerms" oninput="updateBillPreview()">Payment is due within 7 days. Please quote the invoice number during payment.</textarea></div>
+        <div class="bill-control"><label>Footer note</label><input id="billFooter" value="Thank you for choosing Nexus Medical Center" oninput="updateBillPreview()"></div>
+      </div>
+    </aside>
+    <main class="bill-preview-wrap">
+      <div class="bill-preview-toolbar">
+        <button class="btn" onclick="resetBillDesigner()">Reset</button>
+        <button class="btn primary" onclick="printBill()">Print / Save PDF</button>
+      </div>
+      <div class="bill-paper" id="billPaper"></div>
+    </main>
+  </div>
+</div>
+
+<!-- AI Drawer -->
+<div class="aidrawer" id="aidrawer">
+  <div class="aihead">
+    <div class="lg">✦</div>
+    <div class="tt">Nexa AI<small>Agentic Operations Assistant</small></div>
+    <button class="x" onclick="closeAI()">×</button>
+  </div>
+  <div class="aitabs">
+    <button class="active" id="tabChat" onclick="aiTab('chat')">Agent Chat</button>
+    <button id="tabBrief" onclick="aiTab('brief')">Daily Briefing</button>
+  </div>
+  <div class="aibody" id="aibody"></div>
+  <div class="chips" id="chips"></div>
+  <div class="aifoot">
+    <textarea id="aiinput" rows="1" placeholder="Ask Nexa: 'How is the hospital doing today?'"></textarea>
+    <button class="send" onclick="sendAI()">Send</button>
+  </div>
+</div>
+
+<script>
+/* ============================ STORE (localStorage) ============================ */
+const SEED = {
+  patients:[
+    {id:'PT-1001',name:'Rahul Mehta',age:42,gender:'Male',phone:'+91 98220 11234',dept:'Cardiology',status:'Active',lastVisit:'2026-11-26'},
+    {id:'PT-1002',name:'Priya Nair',age:29,gender:'Female',phone:'+91 98456 77882',dept:'Pediatrics',status:'Active',lastVisit:'2026-11-25'},
+    {id:'PT-1003',name:'Imran Khan',age:54,gender:'Male',phone:'+91 99100 34521',dept:'Orthopedics',status:'Admitted',lastVisit:'2026-11-26'},
+    {id:'PT-1004',name:'Sara Thomas',age:31,gender:'Female',phone:'+91 97000 56231',dept:'Gynecology',status:'Active',lastVisit:'2026-11-24'},
+    {id:'PT-1005',name:'Vikram Singh',age:67,gender:'Male',phone:'+91 98320 99810',dept:'General Medicine',status:'Discharged',lastVisit:'2026-11-20'},
+    {id:'PT-1006',name:'Anita Rao',age:38,gender:'Female',phone:'+91 96540 22119',dept:'ENT',status:'Active',lastVisit:'2026-11-26'},
+    {id:'PT-1007',name:'Joseph D Costa',age:50,gender:'Male',phone:'+91 98990 44021',dept:'Cardiology',status:'Admitted',lastVisit:'2026-11-26'},
+  ],
+  doctors:[
+    {id:'DR-21',name:'Dr. S. Kapoor',spec:'Cardiology',phone:'+91 98220 55001',dept:'Cardiology',fee:800,status:'Available'},
+    {id:'DR-22',name:'Dr. A. Reddy',spec:'Pediatrics',phone:'+91 98456 55002',dept:'Pediatrics',fee:600,status:'On Leave'},
+    {id:'DR-23',name:'Dr. M. Iyer',spec:'Orthopedics',phone:'+91 99100 55003',dept:'Orthopedics',fee:900,status:'Available'},
+    {id:'DR-24',name:'Dr. K. Menon',spec:'Gynecology',phone:'+91 97000 55004',dept:'Gynecology',fee:700,status:'Available'},
+    {id:'DR-25',name:'Dr. R. Bose',spec:'General Medicine',phone:'+91 98320 55005',dept:'General Medicine',fee:500,status:'In Surgery'},
+    {id:'DR-26',name:'Dr. P. Das',spec:'ENT',phone:'+91 96540 55006',dept:'ENT',fee:650,status:'Available'},
+  ],
+  appointments:[
+    {id:'AP-2041',patient:'Rahul Mehta',dept:'Cardiology',doc:'Dr. S. Kapoor',time:'09:30',status:'Confirmed'},
+    {id:'AP-2042',patient:'Priya Nair',dept:'Pediatrics',doc:'Dr. A. Reddy',time:'10:00',status:'Pending'},
+    {id:'AP-2043',patient:'Imran Khan',dept:'Orthopedics',doc:'Dr. M. Iyer',time:'10:15',status:'Confirmed'},
+    {id:'AP-2044',patient:'Sara Thomas',dept:'Gynecology',doc:'Dr. K. Menon',time:'11:00',status:'Completed'},
+    {id:'AP-2045',patient:'Vikram Singh',dept:'General Medicine',doc:'Dr. R. Bose',time:'11:30',status:'Cancelled'},
+    {id:'AP-2046',patient:'Anita Rao',dept:'ENT',doc:'Dr. P. Das',time:'12:00',status:'Confirmed'},
+  ],
+  departments:[
+    {id:'D-1',name:'Cardiology',head:'Dr. S. Kapoor',doctors:8,beds:18,loc:'Block A, Floor 3'},
+    {id:'D-2',name:'Pediatrics',head:'Dr. A. Reddy',doctors:6,beds:22,loc:'Block B, Floor 2'},
+    {id:'D-3',name:'Orthopedics',head:'Dr. M. Iyer',doctors:7,beds:24,loc:'Block A, Floor 1'},
+    {id:'D-4',name:'Gynecology',head:'Dr. K. Menon',doctors:9,beds:16,loc:'Block C, Floor 2'},
+    {id:'D-5',name:'General Medicine',head:'Dr. R. Bose',doctors:11,beds:30,loc:'Block B, Floor 1'},
+    {id:'D-6',name:'ENT',head:'Dr. P. Das',doctors:6,beds:10,loc:'Block C, Floor 1'},
+  ],
+  beds:[
+    {ward:'General A',total:40,occupied:33,type:'General'},
+    {ward:'General B',total:40,occupied:35,type:'General'},
+    {ward:'Private',total:24,occupied:18,type:'Private'},
+    {ward:'ICU',total:12,occupied:11,type:'ICU'},
+    {ward:'CCU',total:8,occupied:6,type:'Critical'},
+  ],
+  pharmacy:[
+    {id:'MED-501',name:'Paracetamol 500mg',cat:'Analgesic',stock:840,price:2.5,supplier:'Medico Distributors',status:'In Stock'},
+    {id:'MED-502',name:'Amoxicillin 250mg',cat:'Antibiotic',stock:42,price:8.0,supplier:'Cipla Health',status:'Low Stock'},
+    {id:'MED-503',name:'Metformin 500mg',cat:'Antidiabetic',stock:310,price:5.5,supplier:'Sun Pharma',status:'In Stock'},
+    {id:'MED-504',name:'Atorvastatin 10mg',cat:'Statin',stock:18,price:12.0,supplier:'Sun Pharma',status:'Low Stock'},
+    {id:'MED-505',name:'Omeprazole 20mg',cat:'PPI',stock:0,price:6.5,supplier:'Cipla Health',status:'Out of Stock'},
+    {id:'MED-506',name:'Insulin Glargine',cat:'Hormone',stock:75,price:380,supplier:'Biocon',status:'In Stock'},
+  ],
+  lab:[
+    {id:'LAB-901',patient:'Rahul Mehta',test:'Lipid Profile',dept:'Biochemistry',price:450,collected:'2026-11-26',status:'Processing'},
+    {id:'LAB-902',patient:'Priya Nair',test:'CBC',dept:'Hematology',price:300,collected:'2026-11-26',status:'Completed'},
+    {id:'LAB-903',patient:'Imran Khan',test:'X-Ray Knee',dept:'Radiology',price:600,collected:'2026-11-26',status:'Pending'},
+    {id:'LAB-904',patient:'Sara Thomas',test:'TSH',dept:'Biochemistry',price:350,collected:'2026-11-25',status:'Completed'},
+    {id:'LAB-905',patient:'Joseph D Costa',test:'ECG',dept:'Cardiology',price:500,collected:'2026-11-26',status:'Processing'},
+  ],
+  billing:[
+    {id:'INV-3301',patient:'Rahul Mehta',type:'OPD Consultation',amt:800,pay:'Cash',date:'2026-11-26',status:'Paid'},
+    {id:'INV-3302',patient:'Imran Khan',type:'IPD Room + Surgery',amt:48500,pay:'Insurance',date:'2026-11-26',status:'Pending'},
+    {id:'INV-3303',patient:'Sara Thomas',type:'Lab Tests',amt:350,pay:'UPI',date:'2026-11-25',status:'Paid'},
+    {id:'INV-3304',patient:'Priya Nair',type:'Pharmacy',amt:240,pay:'Card',date:'2026-11-25',status:'Paid'},
+    {id:'INV-3305',patient:'Joseph D Costa',type:'IPD Room',amt:12000,pay:'Insurance',date:'2026-11-26',status:'Partial'},
+  ],
+  frontOffice:[
+    {id:'FO-1001',type:'Enquiry',name:'Reena Shah',phone:'+91 98800 12345',purpose:'Cardiology OPD timing',time:'09:15',status:'Resolved'},
+    {id:'FO-1002',type:'Visitor',name:'Arun Pillai',phone:'+91 99001 22330',purpose:'Meet IPD patient PT-1003',time:'10:05',status:'Open'},
+    {id:'FO-1003',type:'Complaint',name:'Meera Joshi',phone:'+91 98220 88990',purpose:'Long billing queue',time:'11:20',status:'Open'},
+    {id:'FO-1004',type:'Appointment',name:'Suresh Babu',phone:'+91 97000 55120',purpose:'Book ENT follow-up',time:'12:10',status:'Resolved'},
+    {id:'FO-1005',type:'Feedback',name:'Lata Verma',phone:'+91 96540 70011',purpose:'Cleanliness feedback',time:'13:40',status:'Open'},
+  ],
+  ambulance:[
+    {id:'AMB-1001',vehicle:'NMV-01 (Basic)',driver:'Ramesh',phone:'+91 98800 40001',status:'Available'},
+    {id:'AMB-1002',vehicle:'NMV-02 (Adv. Cardiac)',driver:'Suresh',phone:'+91 98800 40002',status:'On Duty'},
+    {id:'AMB-1003',vehicle:'NMV-03 (Basic)',driver:'Mahesh',phone:'+91 98800 40003',status:'Available'},
+    {id:'AMB-1004',vehicle:'NMV-04 (Neo-natal)',driver:'Ganesh',phone:'+91 98800 40004',status:'Maintenance'},
+  ],
+  bloodBank:[
+    {id:'BB-1001',group:'A+',units:24,status:'Adequate'},
+    {id:'BB-1002',group:'A-',units:4,status:'Low'},
+    {id:'BB-1003',group:'B+',units:18,status:'Adequate'},
+    {id:'BB-1004',group:'B-',units:3,status:'Low'},
+    {id:'BB-1005',group:'O+',units:30,status:'Adequate'},
+    {id:'BB-1006',group:'O-',units:2,status:'Low'},
+    {id:'BB-1007',group:'AB+',units:12,status:'Adequate'},
+    {id:'BB-1008',group:'AB-',units:0,status:'Critical'},
+  ],
+  staff:[
+    {id:'EMP-1001',name:'Neha Gupta',role:'Nurse',dept:'ICU',phone:'+91 98800 60001',salary:38000,status:'Active'},
+    {id:'EMP-1002',name:'Raj Patel',role:'Technician',dept:'Pathology',phone:'+91 98800 60002',salary:30000,status:'Active'},
+    {id:'EMP-1003',name:'Farhan Ali',role:'Receptionist',dept:'Front Office',phone:'+91 98800 60003',salary:25000,status:'Active'},
+    {id:'EMP-1004',name:'Geeta Sharma',role:'Pharmacist',dept:'Pharmacy',phone:'+91 98800 60004',salary:42000,status:'On Leave'},
+    {id:'EMP-1005',name:'Sunil Rao',role:'Driver',dept:'Ambulance',phone:'+91 98800 60005',salary:22000,status:'Active'},
+    {id:'EMP-1006',name:'Deepa Nair',role:'Nurse',dept:'General Medicine',phone:'+91 98800 60006',salary:36000,status:'Active'},
+  ],
+  payroll:[
+    {id:'PAY-1001',employee:'Neha Gupta',month:'2026-11',basic:40000,net:38000,status:'Paid'},
+    {id:'PAY-1002',employee:'Raj Patel',month:'2026-11',basic:32000,net:30000,status:'Paid'},
+    {id:'PAY-1003',employee:'Farhan Ali',month:'2026-11',basic:27000,net:25000,status:'Pending'},
+    {id:'PAY-1004',employee:'Geeta Sharma',month:'2026-11',basic:45000,net:42000,status:'Pending'},
+    {id:'PAY-1005',employee:'Sunil Rao',month:'2026-11',basic:24000,net:22000,status:'Pending'},
+    {id:'PAY-1006',employee:'Deepa Nair',month:'2026-11',basic:38000,net:36000,status:'Paid'},
+  ]
+};
+const STORE_KEY='nexus_db_v3';
+let DB={};
+function loadDB(){try{const raw=localStorage.getItem(STORE_KEY);DB=raw?JSON.parse(raw):JSON.parse(JSON.stringify(SEED));}catch(e){DB=JSON.parse(JSON.stringify(SEED));}}
+function saveDB(){localStorage.setItem(STORE_KEY,JSON.stringify(DB));}
+function nextId(coll,prefix){const n=(DB[coll]||[]).length+1;return prefix+String(1000+n).padStart(4,'0');}
+
+/* ============================ NAV ============================ */
+const NAV=[
+  {group:'Main',items:[{id:'dashboard',ic:'📊',label:'Dashboard'},{id:'appointments',ic:'📅',label:'Appointments',badge:'5'}]},
+  {group:'Clinical',items:[{id:'patients',ic:'🧑‍⚕️',label:'Patients'},{id:'doctors',ic:'👨‍⚕️',label:'Doctors'},{id:'departments',ic:'🏥',label:'Departments'},{id:'beds',ic:'🛏️',label:'Bed Management'}]},
+  {group:'Operations',items:[{id:'frontoffice',ic:'🛎️',label:'Front Office'},{id:'ambulance',ic:'🚑',label:'Ambulance'},{id:'bloodbank',ic:'🩸',label:'Blood Bank'}]},
+  {group:'Support',items:[{id:'pharmacy',ic:'💊',label:'Pharmacy'},{id:'lab',ic:'🧪',label:'Pathology / Lab'},{id:'billing',ic:'🧾',label:'Billing'}]},
+  {group:'HR & Finance',items:[{id:'staff',ic:'👔',label:'Staff / HR'},{id:'payroll',ic:'💵',label:'Payroll'}]},
+  {group:'Intelligence',items:[{id:'ai',ic:'✦',label:'Nexa AI',cls:'ai'}]},
+  {group:'System',items:[{id:'reports',ic:'📈',label:'Reports'},{id:'settings',ic:'⚙️',label:'Settings'}]},
+];
+const SUB={dashboard:'Operations overview',appointments:'Schedule & queue',patients:'Patient master records',doctors:'Doctors & specialists',departments:'Clinical departments',beds:'Ward & bed occupancy',pharmacy:'Inventory & dispensing',lab:'Pathology & radiology',billing:'Invoices & payments',frontoffice:'Visitor & enquiry desk',ambulance:'Fleet & dispatch',bloodbank:'Blood group inventory',staff:'Staff & HR records',payroll:'Salary & payroll',ai:'Agentic AI assistant',reports:'Analytics & MIS',settings:'System configuration'};
+let CURRENT='dashboard',ROLE='Admin';
+const $=(s,el=document)=>el.querySelector(s);
+function pill(s){const m={Confirmed:'info',Pending:'warn',Completed:'ok',Cancelled:'danger',Active:'ok',Admitted:'info',Discharged:'mute',Available:'ok','On Leave':'warn','In Surgery':'info','In Stock':'ok','Low Stock':'warn','Out of Stock':'danger',Paid:'ok',Partial:'warn',Processing:'info','On Duty':'info',Maintenance:'warn',Dispatched:'info',Open:'warn',Resolved:'ok',Adequate:'ok',Low:'warn',Processed:'info',Enquiry:'info',Visitor:'mute',Complaint:'danger',Feedback:'info',General:'mute',Private:'info',ICU:'danger',Critical:'danger'};return `<span class="pill ${m[s]||'mute'}">${s}</span>`;}
+function table(heads,rows,acts){const acth=acts?'<th>Actions</th>':'';return `<div class="tbl-wrap"><table><thead><tr>${heads.map(h=>`<th>${h}</th>`).join('')}${acth}</tr></thead><tbody>${rows.map(r=>`<tr>${r.c.map(c=>`<td>${c}</td>`).join('')}${acts?`<td><div class="rowacts">${acts(r)}</div></td>`:''}</tr>`).join('')}</tbody></table></div>`;}
+function toolbar(title,key,label){return `<div class="toolbar"><div style="font-weight:600">${title}</div><div style="margin-left:auto"><button class="btn primary" onclick="openAdd('${key}')">+ ${label||key}</button></div></div>`;}
+function rowActs(coll,item){return `<button class="btn sm" onclick='openEdit("${coll}",${JSON.stringify(item).replace(/'/g,"&#39;")})'>Edit</button><button class="btn sm danger" onclick='delRec("${coll}","${item.id}")'>Del</button>`;}
+
+/* ============================ VIEWS ============================ */
+function vDashboard(){
+  const s={patients:DB.patients.length,appts:DB.appointments.length,doctors:DB.doctors.length,bills:DB.billing.reduce((a,b)=>a+b.amt,0),occ:DB.beds.reduce((a,b)=>a+b.occupied,0),tot:DB.beds.reduce((a,b)=>a+b.total,0)};
+  const max=Math.max(...[120,150,135,170,190,205,180,210,225,240,235,260]);
+  const bars=[120,150,135,170,190,205,180,210,225,240,235,260].map((v,i)=>`<div style="display:flex;flex-direction:column;align-items:center;flex:1;gap:4px"><div style="width:60%;height:${v/max*150}px;background:linear-gradient(180deg,var(--ai1),var(--ai3));border-radius:4px 4px 0 0"></div><div style="font-size:9px;color:var(--muted)">${'JFMAMJJASOND'[i]}</div></div>`).join('');
+  const cols=['#4f46e5','#2563eb','#16a34a','#d97706','#7c3aed','#dc2626'];
+  const dd=[{n:'Cardiology',v:8},{n:'Pediatrics',v:6},{n:'Orthopedics',v:7},{n:'Gynecology',v:9},{n:'General',v:11},{n:'ENT',v:6}];
+  const tot=dd.reduce((a,b)=>a+b.v,0);let acc=0;
+  const arcs=dd.map((d,i)=>{const a0=acc/tot*360,a1=(acc+d.v)/tot*360;acc+=d.v;return arc(100,100,70,a0,a1,cols[i]);}).join('');
+  const leg=dd.map((d,i)=>`<div style="display:flex;align-items:center;gap:7px;font-size:12px;margin-bottom:5px"><span style="width:10px;height:10px;border-radius:2px;background:${cols[i]}"></span>${d.n}<span style="margin-left:auto;color:var(--muted)">${d.v}</span></div>`).join('');
+  return `
+  <div class="note">✦ Welcome to <b>Nexus Medical Center</b> — an AI-powered HMS. This is a working build with data that persists in your browser (add/edit/delete and reload to verify). Click <b>Nexa AI</b> in the top bar to use the built-in agentic AI assistant, or open the <b>Nexa AI</b> sidebar item to read today's AI-generated Daily Briefing.</div>
+  <div class="grid stats">
+    <div class="stat"><div class="icbox b">🧑‍⚕️</div><div class="label">Total Patients</div><div class="val">${s.patients}</div><div class="trend up">▲ live count</div></div>
+    <div class="stat"><div class="icbox g">📅</div><div class="label">Appointments</div><div class="val">${s.appts}</div><div class="trend up">▲ today</div></div>
+    <div class="stat"><div class="icbox o">🏥</div><div class="label">Active Doctors</div><div class="val">${s.doctors}</div><div class="trend up">▲ on roster</div></div>
+    <div class="stat"><div class="icbox p">₹</div><div class="label">Total Billed</div><div class="val">₹${s.bills.toLocaleString()}</div><div class="trend dn">incl. outstanding</div></div>
+  </div>
+  <div class="grid stats">
+    <div class="stat"><div class="icbox b">👔</div><div class="label">Total Staff</div><div class="val">${DB.staff.length}</div><div class="trend up">${DB.staff.filter(x=>x.status==='Active').length} active</div></div>
+    <div class="stat"><div class="icbox g">🚑</div><div class="label">Ambulances Ready</div><div class="val">${DB.ambulance.filter(x=>x.status==='Available').length}</div><div class="trend up">of ${DB.ambulance.length} fleet</div></div>
+    <div class="stat"><div class="icbox o">🩸</div><div class="label">Blood Units</div><div class="val">${DB.bloodBank.reduce((a,b)=>a+b.units,0)}</div><div class="trend ${DB.bloodBank.some(b=>b.units<5)?'dn':'up'}">${DB.bloodBank.filter(b=>b.units<5).length} low groups</div></div>
+    <div class="stat"><div class="icbox p">💵</div><div class="label">Pending Payroll</div><div class="val">₹${DB.payroll.filter(p=>p.status!=='Paid').reduce((a,p)=>a+p.net,0).toLocaleString()}</div><div class="trend dn">${DB.payroll.filter(p=>p.status!=='Paid').length} unpaid</div></div>
+  </div>
+  <div class="grid charts">
+    <div class="panel"><h3>Patient Visits — 12 Months <span class="more">OPD + IPD</span></h3><div style="display:flex;align-items:flex-end;height:170px;gap:6px;padding:6px 0">${bars}</div></div>
+    <div class="panel"><h3>Doctors by Department</h3><div style="display:flex;gap:14px;align-items:center"><svg width="170" height="170" viewBox="0 0 200 200">${arcs}<circle cx="100" cy="100" r="44" fill="#fff"/><text x="100" y="96" text-anchor="middle" font-size="13" fill="#6b7280">Total</text><text x="100" y="116" text-anchor="middle" font-size="20" font-weight="700" fill="#1f2937">${tot}</text></svg><div style="flex:1">${leg}</div></div></div>
+  </div>
+  <div class="grid" style="grid-template-columns:1.6fr 1fr">
+    <div class="panel"><h3>Today's Appointments <span class="more">${DB.appointments.length} scheduled</span></h3>${table(['ID','Patient','Dept','Doctor','Time','Status'],DB.appointments.map(a=>({c:[a.id,a.patient,a.dept,a.doc,a.time,pill(a.status)]})))}</div>
+    <div class="panel"><h3>Bed Occupancy <span class="more">${Math.round(s.occ/s.tot*100)}% full</span></h3><div style="display:flex;flex-direction:column;gap:11px">${DB.beds.map(b=>{const pct=Math.round(b.occupied/b.total*100);return `<div><div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:3px"><span>${b.ward} ${pill(b.type)}</span><span>${b.occupied}/${b.total}</span></div><div style="height:8px;background:#eef1f4;border-radius:5px;overflow:hidden"><div style="height:100%;width:${pct}%;background:${pct>85?'var(--danger)':pct>70?'var(--warn)':'var(--ok)'}"></div></div></div>`}).join('')}</div></div>
+  </div>
+  <div class="grid ops">
+    <div class="panel"><h3>Front Office <span class="more">${DB.frontOffice.length} today</span></h3><div style="display:flex;flex-direction:column;gap:7px">${DB.frontOffice.slice(0,5).map(f=>`<div style="display:flex;justify-content:space-between;font-size:12px;align-items:center;gap:8px"><span>${pill(f.type)} ${f.name}</span>${pill(f.status)}</div>`).join('')}</div></div>
+    <div class="panel"><h3>Ambulance Fleet</h3><div style="display:flex;flex-direction:column;gap:8px">${DB.ambulance.map(a=>`<div style="display:flex;justify-content:space-between;font-size:12px;align-items:center;gap:8px"><span>${a.vehicle} · ${a.driver}</span>${pill(a.status)}</div>`).join('')}</div></div>
+    <div class="panel"><h3>Blood Bank <span class="more">${DB.bloodBank.reduce((a,b)=>a+b.units,0)} units</span></h3><div style="display:flex;flex-wrap:wrap;gap:8px">${DB.bloodBank.map(b=>`<div style="flex:1 1 64px;min-width:64px;max-width:84px;border:1px solid var(--line);border-radius:8px;padding:8px;text-align:center"><div style="font-weight:700;color:var(--danger)">${b.group}</div><div style="font-size:11px;color:var(--muted)">${b.units}u</div>${pill(b.status)}</div>`).join('')}</div></div>
+  </div>`;
+}
+function vAppt(){return toolbar('Appointment Management','appointments','Appointment')+table(['ID','Patient','Department','Doctor','Time','Status'],DB.appointments.map(a=>({c:[a.id,a.patient,a.dept,a.doc,a.time,pill(a.status)],r:a})),r=>rowActs('appointments',r.r))}
+function vPatients(){return toolbar('Patient Records','patients','Patient')+table(['Patient ID','Name','Age','Gender','Phone','Department','Status','Last Visit'],DB.patients.map(p=>({c:[p.id,p.name,p.age,p.gender,p.phone,p.dept,pill(p.status),p.lastVisit],r:p})),r=>rowActs('patients',r.r))}
+function vDoctors(){return toolbar('Doctors Directory','doctors','Doctor')+table(['ID','Name','Specialization','Phone','Department','Fee (₹)','Status'],DB.doctors.map(d=>({c:[d.id,d.name,d.spec,d.phone,d.dept,d.fee,pill(d.status)],r:d})),r=>rowActs('doctors',r.r))}
+function vDept(){return toolbar('Departments','departments','Department')+table(['ID','Department','Head','Doctors','Beds','Location'],DB.departments.map(d=>({c:[d.id,d.name,d.head,d.doctors,d.beds,d.loc],r:d})),r=>rowActs('departments',r.r))}
+function vBeds(){const occ=DB.beds.reduce((a,b)=>a+b.occupied,0),tot=DB.beds.reduce((a,b)=>a+b.total,0);return `<div class="grid stats" style="grid-template-columns:repeat(4,1fr)"><div class="stat"><div class="label">Total Beds</div><div class="val">${tot}</div></div><div class="stat"><div class="label">Occupied</div><div class="val">${occ}</div></div><div class="stat"><div class="label">Available</div><div class="val">${tot-occ}</div></div><div class="stat"><div class="label">Occupancy</div><div class="val">${Math.round(occ/tot*100)}%</div></div></div><div class="panel"><h3>Ward-wise Bed Status</h3>${table(['Ward','Type','Total','Occupied','Available'],DB.beds.map(b=>({c:[b.ward,pill(b.type),b.total,b.occupied,b.available],r:b})),r=>rowActs('beds',r.r))}</div>`}
+function vPharm(){return toolbar('Pharmacy Inventory','pharmacy','Medicine')+table(['ID','Medicine','Category','Stock','Price (₹)','Supplier','Status'],DB.pharmacy.map(m=>({c:[m.id,m.name,m.cat,m.stock,m.price,m.supplier,pill(m.status)],r:m})),r=>rowActs('pharmacy',r.r))}
+function vLab(){return toolbar('Pathology & Laboratory','lab','Test')+'<div class="panel"><h3>Test Requests</h3>'+table(['ID','Patient','Test','Department','Price (₹)','Collected','Status'],DB.lab.map(l=>({c:[l.id,l.patient,l.test,l.dept,l.price,l.collected,pill(l.status)],r:l})),r=>rowActs('lab',r.r))+'</div>'}
+function vBilling(){
+  const tot=DB.billing.reduce((a,b)=>a+b.amt,0);
+  const paid=DB.billing.filter(b=>b.status==='Paid').reduce((a,b)=>a+b.amt,0);
+  return `<div class="grid stats"><div class="stat"><div class="label">Total Billed</div><div class="val">₹${tot.toLocaleString()}</div></div><div class="stat"><div class="label">Collected</div><div class="val">₹${paid.toLocaleString()}</div></div><div class="stat"><div class="label">Outstanding</div><div class="val">₹${(tot-paid).toLocaleString()}</div></div><div class="stat"><div class="label">Invoices</div><div class="val">${DB.billing.length}</div></div></div><div class="panel"><div class="toolbar"><div style="font-weight:600">Invoices</div><div style="margin-left:auto;display:flex;gap:8px"><button class="btn" onclick="openBillDesigner()">✦ Design Bill</button><button class="btn primary" onclick="openAdd('billing')">+ Invoice</button></div></div>${table(['Invoice','Patient','Type','Amount (₹)','Mode','Date','Status'],DB.billing.map(b=>({c:[b.id,b.patient,b.type,b.amt.toLocaleString(),b.pay,b.date,pill(b.status)],r:b})),r=>`<button class="btn sm" onclick="openBillDesigner('${r.id}')">Design</button>${rowActs('billing',r)}`)}</div>`;
+}
+function vFrontOffice(){return toolbar('Front Office','frontOffice','Enquiry')+table(['ID','Type','Name','Phone','Purpose','Time','Status'],DB.frontOffice.map(f=>({c:[f.id,pill(f.type),f.name,f.phone,f.purpose,f.time,pill(f.status)],r:f})),r=>rowActs('frontOffice',r.r))}
+function vAmbulance(){const av=DB.ambulance.filter(a=>a.status==='Available').length;return `<div class="grid stats" style="grid-template-columns:repeat(3,1fr)"><div class="stat"><div class="label">Fleet Size</div><div class="val">${DB.ambulance.length}</div></div><div class="stat"><div class="label">Available</div><div class="val">${av}</div></div><div class="stat"><div class="label">On Duty / Maint.</div><div class="val">${DB.ambulance.length-av}</div></div></div><div class="panel">${toolbar('Ambulance Fleet','ambulance','Ambulance')}${table(['ID','Vehicle','Driver','Phone','Status'],DB.ambulance.map(a=>({c:[a.id,a.vehicle,a.driver,a.phone,pill(a.status)],r:a})),r=>rowActs('ambulance',r.r))}</div>`}
+function vBloodBank(){const tot=DB.bloodBank.reduce((a,b)=>a+b.units,0),low=DB.bloodBank.filter(b=>b.units<5).length;return `<div class="grid stats" style="grid-template-columns:repeat(3,1fr)"><div class="stat"><div class="label">Total Units</div><div class="val">${tot}</div></div><div class="stat"><div class="label">Groups</div><div class="val">${DB.bloodBank.length}</div></div><div class="stat"><div class="label">Low / Critical</div><div class="val">${low}</div></div></div><div class="panel">${toolbar('Blood Bank Inventory','bloodBank','Blood Unit')}<div style="display:flex;flex-wrap:wrap;gap:12px;margin-bottom:14px">${DB.bloodBank.map(b=>`<div style="flex:1 1 90px;min-width:90px;max-width:130px;border:1px solid var(--line);border-radius:10px;padding:12px;text-align:center"><div style="font-size:20px;font-weight:700;color:var(--danger)">${b.group}</div><div style="font-size:13px;margin:4px 0">${b.units} units</div>${pill(b.status)}</div>`).join('')}</div>${table(['ID','Group','Units','Status'],DB.bloodBank.map(b=>({c:[b.id,b.group,b.units,pill(b.status)],r:b})),r=>rowActs('bloodBank',r.r))}</div>`}
+function vStaff(){return toolbar('Staff & HR','staff','Staff')+table(['ID','Name','Role','Department','Phone','Salary (₹)','Status'],DB.staff.map(s=>({c:[s.id,s.name,s.role,s.dept,s.phone,s.salary.toLocaleString(),pill(s.status)],r:s})),r=>rowActs('staff',r.r))}
+function vPayroll(){const tot=DB.payroll.reduce((a,p)=>a+p.net,0),paid=DB.payroll.filter(p=>p.status==='Paid').reduce((a,p)=>a+p.net,0);return `<div class="grid stats"><div class="stat"><div class="label">Total Payroll</div><div class="val">₹${tot.toLocaleString()}</div></div><div class="stat"><div class="label">Paid</div><div class="val">₹${paid.toLocaleString()}</div></div><div class="stat"><div class="label">Pending</div><div class="val">₹${(tot-paid).toLocaleString()}</div></div><div class="stat"><div class="label">Employees</div><div class="val">${DB.payroll.length}</div></div></div><div class="panel">${toolbar('Payroll','payroll','Payroll')}${table(['ID','Employee','Month','Basic (₹)','Net (₹)','Status'],DB.payroll.map(p=>({c:[p.id,p.employee,p.month,p.basic.toLocaleString(),p.net.toLocaleString(),pill(p.status)],r:p})),r=>rowActs('payroll',r.r))}</div>`}
+function vReports(){return `<div class="panel"><h3>Reports & MIS</h3><p style="color:var(--muted);margin:0 0 12px">Pre-built operational reports, exportable to PDF/Excel.</p><div class="grid" style="grid-template-columns:repeat(3,1fr)">${['OPD Daily Report','IPD Discharge Summary','Revenue Collection','Pharmacy Sales','Lab Turnaround','Bed Occupancy','Doctor Performance','Patient Demographics','Insurance Claims'].map(r=>`<div style="border:1px solid var(--line);border-radius:10px;padding:14px"><div style="font-weight:600;margin-bottom:4px">${r}</div><div style="font-size:12px;color:var(--muted);margin-bottom:10px">Auto-generated from live data</div><button class="btn" style="width:100%;justify-content:center" onclick="alert('Generating ${r}... (demo)')">Generate</button></div>`).join('')}</div></div>`}
+function vSettings(){return `<div class="panel"><h3>System Settings</h3><div class="form-row"><div class="fg"><label>Hospital Name</label><input value="Nexus Medical Center"></div><div class="fg"><label>Currency</label><select><option>INR (₹)</option><option>USD ($)</option></select></div></div><div class="form-row"><div class="fg"><label>Timezone</label><select><option>Asia/Kolkata</option><option>UTC</option></select></div><div class="fg"><label>Appointment Slot (min)</label><input value="15"></div></div><div class="form-row"><div class="fg"><label>Nexa AI</label><select><option>Enabled</option><option>Disabled</option></select></div><div class="fg"><label>Data Store</label><input value="Browser (localStorage)" disabled></div></div><button class="btn" onclick="if(confirm('Reset all data to seed?')){localStorage.removeItem('nexus_db_v3');loadDB();go('dashboard');}">Reset Demo Data</button></div>`}
+function vAI(){return `<div class="panel"><h3>✦ Nexa AI <span class="more">Agentic Operations Assistant</span></h3><p style="color:var(--muted);margin:0 0 8px">Nexa is the hospital's built-in agentic AI. It plans, calls tools over your live data, observes the results, and responds with analysis and recommendations.</p><p style="margin:0 0 14px"><button class="btn primary" onclick="openAI();aiTab('chat')">Open Agent Chat</button> <button class="btn" onclick="openAI();aiTab('brief')" style="margin-left:8px">View Daily Briefing</button></p><div class="briefing" style="border:1px solid var(--line);border-radius:10px;padding:14px"><span class="ai-tag">Real LLM-generated</span><b>Today's Daily Briefing</b> was generated by Nexa using a large language model reasoning over the live operations snapshot — covering bed occupancy, pharmacy alerts, revenue, appointments, and prioritized recommendations. Open the <b>Daily Briefing</b> tab to read it in full.</div></div>`}
+const VIEWMAP={dashboard:vDashboard,appointments:vAppt,patients:vPatients,doctors:vDoctors,departments:vDept,beds:vBeds,pharmacy:vPharm,lab:vLab,billing:vBilling,frontoffice:vFrontOffice,ambulance:vAmbulance,bloodbank:vBloodBank,staff:vStaff,payroll:vPayroll,reports:vReports,settings:vSettings,ai:vAI};
+
+function arc(cx,cy,r,a0,a1,fill){const p=a=>{const rad=(a-90)*Math.PI/180;return [cx+r*Math.cos(rad),cy+r*Math.sin(rad)];};const[x0,y0]=p(a0),[x1,y1]=p(a1);const lg=a1-a0>180?1:0;return `<path d="M${cx} ${cy} L${x0} ${y0} A${r} ${r} 0 ${lg} 1 ${x1} ${y1} Z" fill="${fill}"/>`;}
+
+function renderNav(){$('#nav').innerHTML=NAV.map(g=>`<div class="group">${g.group}</div>${g.items.map(it=>`<a class="${it.cls||''}" data-id="${it.id}" onclick="go('${it.id}')"><span class="ic">${it.ic}</span>${it.label}${it.badge?`<span class="badge">${it.badge}</span>`:''}</a>`).join('')}`).join('');}
+function go(id){CURRENT=id;document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('active',a.dataset.id===id));$('#content').innerHTML=(VIEWMAP[id]||vDashboard)();const it=NAV.flatMap(g=>g.items).find(i=>i.id===id);$('#crumb').innerHTML=`${it?it.label:'Dashboard'} <small>${SUB[id]||''}</small>`;$('#sidebar').classList.remove('open');window.scrollTo(0,0);}
+
+/* ============================ CRUD ============================ */
+let MODAL={coll:null,item:null};
+function formFor(coll,item){item=item||{};const v=k=>item[k]!==undefined?item[k]:'';
+  const deptOpts=DB.departments.map(d=>`<option ${v('dept')===d.name?'selected':''}>${d.name}</option>`).join('');
+  const patOpts=DB.patients.map(p=>`<option ${v('patient')===p.name?'selected':''}>${p.name}</option>`).join('');
+  const docOpts=DB.doctors.map(d=>`<option ${v('doc')===d.name?'selected':''}>${d.name}</option>`).join('');
+  const staffOpts=DB.staff.map(s=>`<option ${v('employee')===s.name?'selected':''}>${s.name}</option>`).join('');
+  const roleOpts=['Nurse','Technician','Receptionist','Pharmacist','Driver','Security','Admin'].map(r=>`<option ${v('role')===r?'selected':''}>${r}</option>`).join('');
+  const groupOpts=['A+','A-','B+','B-','O+','O-','AB+','AB-'].map(g=>`<option ${v('group')===g?'selected':''}>${g}</option>`).join('');
+  const forms={
+    patients:`<div class="form-row"><div class="fg"><label>Name</label><input id="f_name" value="${v('name')}"></div><div class="fg"><label>Phone</label><input id="f_phone" value="${v('phone')}"></div></div><div class="form-row"><div class="fg"><label>Age</label><input id="f_age" type="number" value="${v('age')}"></div><div class="fg"><label>Gender</label><select id="f_gender"><option ${v('gender')==='Male'?'selected':''}>Male</option><option ${v('gender')==='Female'?'selected':''}>Female</option><option ${v('gender')==='Other'?'selected':''}>Other</option></select></div></div><div class="form-row"><div class="fg"><label>Department</label><select id="f_dept">${deptOpts}</select></div><div class="fg"><label>Status</label><select id="f_status"><option>Active</option><option>Admitted</option><option>Discharged</option></select></div></div>`,
+    doctors:`<div class="form-row"><div class="fg"><label>Name</label><input id="f_name" value="${v('name')}"></div><div class="fg"><label>Specialization</label><input id="f_spec" value="${v('spec')}"></div></div><div class="form-row"><div class="fg"><label>Department</label><select id="f_dept">${deptOpts}</select></div><div class="fg"><label>Fee (₹)</label><input id="f_fee" type="number" value="${v('fee')}"></div></div><div class="form-row"><div class="fg"><label>Phone</label><input id="f_phone" value="${v('phone')}"></div><div class="fg"><label>Status</label><select id="f_status"><option>Available</option><option>On Leave</option><option>In Surgery</option></select></div></div>`,
+    appointments:`<div class="form-row"><div class="fg"><label>Patient</label><select id="f_patient">${patOpts}</select></div><div class="fg"><label>Doctor</label><select id="f_doc">${docOpts}</select></div></div><div class="form-row"><div class="fg"><label>Time</label><input id="f_time" type="time" value="${v('time')||'09:00'}"></div><div class="fg"><label>Status</label><select id="f_status"><option>Confirmed</option><option>Pending</option><option>Completed</option><option>Cancelled</option></select></div></div>`,
+    departments:`<div class="form-row"><div class="fg"><label>Department Name</label><input id="f_name" value="${v('name')}"></div><div class="fg"><label>Head</label><input id="f_head" value="${v('head')}"></div></div><div class="form-row"><div class="fg"><label>Beds</label><input id="f_beds" type="number" value="${v('beds')||10}"></div><div class="fg"><label>Location</label><input id="f_loc" value="${v('loc')}"></div></div>`,
+    beds:`<div class="form-row"><div class="fg"><label>Ward Name</label><input id="f_ward" value="${v('ward')}"></div><div class="fg"><label>Type</label><select id="f_type"><option>General</option><option>Private</option><option>ICU</option><option>Critical</option></select></div></div><div class="form-row"><div class="fg"><label>Total Beds</label><input id="f_total" type="number" value="${v('total')||20}"></div><div class="fg"><label>Occupied</label><input id="f_occupied" type="number" value="${v('occupied')||0}"></div></div>`,
+    pharmacy:`<div class="form-row"><div class="fg"><label>Medicine</label><input id="f_name" value="${v('name')}"></div><div class="fg"><label>Category</label><select id="f_cat"><option>Analgesic</option><option>Antibiotic</option><option>Antidiabetic</option><option>Statin</option><option>PPI</option><option>Hormone</option></select></div></div><div class="form-row"><div class="fg"><label>Stock</label><input id="f_stock" type="number" value="${v('stock')||0}"></div><div class="fg"><label>Price (₹)</label><input id="f_price" type="number" value="${v('price')||0}"></div></div><div class="form-row full"><div class="fg"><label>Supplier</label><input id="f_supplier" value="${v('supplier')}"></div></div>`,
+    lab:`<div class="form-row"><div class="fg"><label>Patient</label><select id="f_patient">${patOpts}</select></div><div class="fg"><label>Test</label><input id="f_test" value="${v('test')||'CBC'}"></div></div><div class="form-row"><div class="fg"><label>Department</label><select id="f_dept"><option>Biochemistry</option><option>Hematology</option><option>Radiology</option><option>Cardiology</option></select></div><div class="fg"><label>Price (₹)</label><input id="f_price" type="number" value="${v('price')||300}"></div></div>`,
+    billing:`<div class="form-row"><div class="fg"><label>Patient</label><select id="f_patient">${patOpts}</select></div><div class="fg"><label>Type</label><select id="f_type"><option>OPD Consultation</option><option>IPD</option><option>Lab Tests</option><option>Pharmacy</option></select></div></div><div class="form-row"><div class="fg"><label>Amount (₹)</label><input id="f_amt" type="number" value="${v('amt')||500}"></div><div class="fg"><label>Mode</label><select id="f_pay"><option>Cash</option><option>UPI</option><option>Card</option><option>Insurance</option></select></div></div>`,
+    frontOffice:`<div class="form-row"><div class="fg"><label>Type</label><select id="f_type"><option>Enquiry</option><option>Visitor</option><option>Complaint</option><option>Appointment</option><option>Feedback</option></select></div><div class="fg"><label>Name</label><input id="f_name" value="${v('name')}"></div></div><div class="form-row"><div class="fg"><label>Phone</label><input id="f_phone" value="${v('phone')}"></div><div class="fg"><label>Time</label><input id="f_time" type="time" value="${v('time')||'10:00'}"></div></div><div class="form-row full"><div class="fg"><label>Purpose</label><input id="f_purpose" value="${v('purpose')}"></div></div><div class="form-row"><div class="fg"><label>Status</label><select id="f_status"><option>Open</option><option>In Progress</option><option>Resolved</option></select></div></div>`,
+    ambulance:`<div class="form-row"><div class="fg"><label>Vehicle</label><input id="f_vehicle" value="${v('vehicle')}"></div><div class="fg"><label>Driver</label><input id="f_driver" value="${v('driver')}"></div></div><div class="form-row"><div class="fg"><label>Phone</label><input id="f_phone" value="${v('phone')}"></div><div class="fg"><label>Status</label><select id="f_status"><option>Available</option><option>On Duty</option><option>Maintenance</option></select></div></div>`,
+    bloodBank:`<div class="form-row"><div class="fg"><label>Blood Group</label><select id="f_group">${groupOpts}</select></div><div class="fg"><label>Units</label><input id="f_units" type="number" value="${v('units')||10}"></div></div>`,
+    staff:`<div class="form-row"><div class="fg"><label>Name</label><input id="f_name" value="${v('name')}"></div><div class="fg"><label>Role</label><select id="f_role">${roleOpts}</select></div></div><div class="form-row"><div class="fg"><label>Department</label><select id="f_dept">${deptOpts}</select></div><div class="fg"><label>Phone</label><input id="f_phone" value="${v('phone')}"></div></div><div class="form-row"><div class="fg"><label>Salary (₹)</label><input id="f_salary" type="number" value="${v('salary')||25000}"></div><div class="fg"><label>Status</label><select id="f_status"><option>Active</option><option>On Leave</option></select></div></div>`,
+    payroll:`<div class="form-row"><div class="fg"><label>Employee</label><select id="f_employee">${staffOpts}</select></div><div class="fg"><label>Month</label><input id="f_month" value="${v('month')||'2026-11'}"></div></div><div class="form-row"><div class="fg"><label>Basic (₹)</label><input id="f_basic" type="number" value="${v('basic')||25000}"></div><div class="fg"><label>Net (₹)</label><input id="f_net" type="number" value="${v('net')||23000}"></div></div><div class="form-row"><div class="fg"><label>Status</label><select id="f_status"><option>Pending</option><option>Paid</option><option>Processed</option></select></div></div>`
+  };
+  return forms[coll]||'<div class="fg"><label>Name</label><input id="f_name"></div>';
+}
+function collLabel(coll){return {patients:'Patient',doctors:'Doctor',appointments:'Appointment',departments:'Department',beds:'Ward',pharmacy:'Medicine',lab:'Test',billing:'Invoice',frontOffice:'Enquiry',ambulance:'Ambulance',bloodBank:'Blood Unit',staff:'Staff',payroll:'Payroll'}[coll]||'Record';}
+function openAdd(coll){MODAL={coll,item:null};$('#modalTitle').textContent='Add '+collLabel(coll);$('#modalBody').innerHTML=formFor(coll);$('#overlay').classList.add('show');}
+function openEdit(coll,item){MODAL={coll,item};$('#modalTitle').textContent='Edit '+collLabel(coll);$('#modalBody').innerHTML=formFor(coll,item);$('#overlay').classList.add('show');}
+function closeModal(){$('#overlay').classList.remove('show');}
+function val(id){const el=document.getElementById(id);return el?el.value:'';}
+function saveModal(){
+  const{coll,item}=MODAL;const f={};
+  const fields={patients:['name','phone','age','gender','dept','status'],doctors:['name','spec','dept','fee','phone','status'],appointments:['patient','doc','time','status'],departments:['name','head','beds','loc'],beds:['ward','type','total','occupied'],pharmacy:['name','cat','stock','price','supplier'],lab:['patient','test','dept','price'],billing:['patient','type','amt','pay'],frontOffice:['type','name','phone','purpose','time','status'],ambulance:['vehicle','driver','phone','status'],bloodBank:['group','units'],staff:['name','role','dept','phone','salary','status'],payroll:['employee','month','basic','net','status']};
+  fields[coll].forEach(k=>{const el=document.getElementById('f_'+k);if(el)f[k]=el.value;});
+  // derive status-dependent fields
+  if(coll==='pharmacy'){f.status=f.stock==0?'Out of Stock':f.stock<50?'Low Stock':'In Stock';f.id=item?item.id:nextId('pharmacy','MED-');}
+  else if(coll==='appointments'){const d=DB.doctors.find(x=>x.name===f.doc);f.dept=d?d.dept:'';f.id=item?item.id:nextId('appointments','AP-');}
+  else if(coll==='beds'){f.id=item?item.id:('WD-'+(DB.beds.length+1));}
+  else if(coll==='departments'){f.doctors=item?item.doctors:0;f.id=item?item.id:nextId('departments','D-');}
+  else if(coll==='lab'){f.collected=item?item.collected:'2026-11-27';f.status=item?item.status:'Pending';f.id=item?item.id:nextId('lab','LAB-');}
+  else if(coll==='billing'){f.date=item?item.date:'2026-11-27';f.status=item?item.status:'Pending';f.id=item?item.id:nextId('billing','INV-');}
+  else if(coll==='frontOffice'){f.id=item?item.id:nextId('frontOffice','FO-');if(!f.time)f.time='10:00';}
+  else if(coll==='ambulance'){f.id=item?item.id:nextId('ambulance','AMB-');}
+  else if(coll==='bloodBank'){f.status=f.units==0?'Critical':f.units<5?'Low':'Adequate';f.id=item?item.id:nextId('bloodBank','BB-');f.units=Number(f.units)||0;}
+  else if(coll==='staff'){f.id=item?item.id:nextId('staff','EMP-');f.salary=Number(f.salary)||0;}
+  else if(coll==='payroll'){f.id=item?item.id:nextId('payroll','PAY-');if(!f.month)f.month='2026-11';f.basic=Number(f.basic)||0;f.net=Number(f.net)||0;}
+  else {f.id=item?item.id:nextId(coll,{patients:'PT-',doctors:'DR-',appointments:'AP-'}[coll]||'R-');}
+  if(coll==='patients'&&!f.lastVisit)f.lastVisit=item?item.lastVisit:'2026-11-27';
+  if(item){Object.assign(item,f);}else{DB[coll].push(f);}
+  saveDB();closeModal();go(CURRENT);
+}
+function delRec(coll,id){if(!confirm('Delete this record?'))return;DB[coll]=DB[coll].filter(x=>x.id!==id);saveDB();go(CURRENT);}
+
+let billColor='#4f46e5';
+
+function openBillDesigner(invoiceId){
+  const select=$('#billInvoice');
+  select.innerHTML=DB.billing.map(b=>`<option value="${b.id}" ${invoiceId&&b.id===invoiceId?'selected':''}>${b.id} · ${b.patient}</option>`).join('');
+  if(!invoiceId&&select.options.length)select.selectedIndex=0;
+  $('#billDesignerOverlay').classList.add('show');
+  updateBillPreview();
+}
+function closeBillDesigner(){
+  $('#billDesignerOverlay').classList.remove('show');
+}
+function selectBillColor(el){
+  document.querySelectorAll('.swatch').forEach(s=>s.classList.remove('active'));
+  el.classList.add('active');
+  billColor=el.dataset.color;
+  updateBillPreview();
+}
+function resetBillDesigner(){
+  billColor='#4f46e5';
+  $('#billHospital').value='Nexus Medical Center';
+  $('#billAddress').value='123 Health Avenue, Chennai, Tamil Nadu 600001\n+91 44 1234 5678 · billing@nexusmedical.in';
+  $('#billTerms').value='Payment is due within 7 days. Please quote the invoice number during payment.';
+  $('#billFooter').value='Thank you for choosing Nexus Medical Center';
+  document.querySelectorAll('.swatch').forEach((s,i)=>s.classList.toggle('active',i===0));
+  updateBillPreview();
+}
+function escapeBillText(value){
+  return String(value||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function updateBillPreview(){
+  const select=$('#billInvoice');
+  if(!select||!select.value)return;
+  const bill=DB.billing.find(b=>b.id===select.value)||DB.billing[0];
+  if(!bill)return;
+  const patient=DB.patients.find(p=>p.name===bill.patient);
+  const address=$('#billAddress').value.replace(/\n/g,'<br>');
+  const amount=Number(bill.amt)||0;
+  const paid=bill.status==='Paid'?amount:bill.status==='Partial'?Math.round(amount*.25):0;
+  const balance=amount-paid;
+  $('#billPaper').style.setProperty('--bill-color',billColor);
+  $('#billPaper').innerHTML=`
+    <div class="bill-head">
+      <div class="bill-brand"><div class="bill-logo">N</div><div><div class="bill-brand-name">${escapeBillText($('#billHospital').value)}</div><div class="bill-brand-meta">${address}</div></div></div>
+      <div class="bill-title"><h2>INVOICE</h2><div><b>${escapeBillText(bill.id)}</b></div><div>Date: ${escapeBillText(bill.date)}</div></div>
+    </div>
+    <div class="bill-info">
+      <div><h4>Billed to</h4><p><b>${escapeBillText(bill.patient)}</b></p><p>${escapeBillText(patient?patient.phone:'Patient contact unavailable')}</p><p>${escapeBillText(patient?patient.dept:'General Medicine')}</p></div>
+      <div class="bill-meta"><h4>Payment details</h4><p>Method: <b>${escapeBillText(bill.pay)}</b></p><p>Status: <b>${escapeBillText(bill.status)}</b></p></div>
+    </div>
+    <table class="bill-table"><thead><tr><th>Description</th><th>Rate</th><th>Amount</th></tr></thead><tbody>
+      <tr><td><b>${escapeBillText(bill.type)}</b><br><small style="color:#64748b">Medical services rendered</small></td><td>1</td><td>₹${amount.toLocaleString('en-IN')}</td></tr>
+    </tbody></table>
+    <div class="bill-totals">
+      <div class="bill-total-row"><span>Subtotal</span><span>₹${amount.toLocaleString('en-IN')}</span></div>
+      <div class="bill-total-row"><span>Paid</span><span>₹${paid.toLocaleString('en-IN')}</span></div>
+      <div class="bill-total-row grand"><span>Balance Due</span><span>₹${balance.toLocaleString('en-IN')}</span></div>
+    </div>
+    <div class="bill-footer"><div><b>Payment terms</b><br>${escapeBillText($('#billTerms').value).replace(/\n/g,'<br>')}<br><br>${escapeBillText($('#billFooter').value)}</div><div class="bill-signature"><div class="bill-signature-line"></div>Authorized Signature</div></div>`;
+}
+function printBill(){
+  window.print();
+}
+
+/* ============================ LOGIN ============================ */
+document.querySelectorAll('#roles .rolebtn').forEach(b=>b.onclick=()=>{document.querySelectorAll('#roles .rolebtn').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');ROLE=b.dataset.role;$('#lemail').value=ROLE.toLowerCase()+'@nexusmedical.in';});
+function doLogin(){$('#loginwrap').classList.add('hide');$('#app').classList.remove('hide');const inits=ROLE.slice(0,2).toUpperCase();$('#avpic').textContent=inits;$('#avname').textContent=ROLE==='Admin'?'Admin User':ROLE;$('#avrole').textContent=ROLE;renderNav();go('dashboard');}
+
+/* ============================ NEXA AGENTIC AI ============================ */
+const REAL_BRIEFING=`<span class="ai-tag">Real LLM-generated</span>
+<h2>Nexa Daily Briefing — 2026-11-27</h2>
+<h3>Executive Summary</h3>
+<p>Nexus Medical Center is operating at 78% bed occupancy with 1,284 total patients. Critical concerns include pharmacy stock shortages affecting essential medications and significant outstanding billing revenue from insurance companies, creating potential cash flow issues.</p>
+<h3>Bed Occupancy</h3>
+<p>ICU ward is critical with 11 out of 12 beds occupied (92%). General A and B wards are at 83% and 88% occupancy respectively. No immediate capacity concerns, but ICU has minimal buffer for new critical cases.</p>
+<h3>Pharmacy Alerts</h3>
+<p>Omeprazole 20mg is out of stock (0 units), affecting acid reflux treatment. Two additional medications (Amoxicillin 250mg and Atorvastatin 10mg) are at low stock levels. Restock needed within 24 hours to prevent treatment disruptions.</p>
+<h3>Revenue &amp; Billing</h3>
+<p>₹60,700 in outstanding invoices, primarily from insurance companies. Two major pending invoices (₹48,500 and ₹12,000) are causing significant revenue blockage. Only ₹890 collected today against ₹61,590 billed.</p>
+<h3>Appointments &amp; Staff</h3>
+<p>Only 6 appointments scheduled today (4 confirmed), with 4 doctors available and 1 in surgery. Low appointment volume may indicate scheduling issues or reduced patient flow. Staff coverage appears adequate for current patient load.</p>
+<h3>Prioritized Recommendations</h3>
+<ol>
+<li><b>High Urgency:</b> Restock Omeprazole immediately — Pharmacy Manager (High)</li>
+<li><b>High Urgency:</b> Follow up with insurance companies for pending invoices — Billing Manager (High)</li>
+<li><b>Medium Urgency:</b> Review ICU patient discharge planning to maintain buffer — Ward Supervisor (Medium)</li>
+<li><b>Low Urgency:</b> Analyze appointment scheduling patterns for potential improvement — Operations Manager (Low)</li>
+</ol>
+<h3>Agentic Reasoning Trace</h3>
+<p>Cross-referenced bed occupancy data with pharmacy alerts to identify critical care capacity constraints, then correlated with billing data to assess financial impact on hospital operations.</p>`;
+
+const AICHIPS=["How is the hospital doing today?","Show bed occupancy","Any low stock medicines?","Any blood bank shortages?","Outstanding bills summary","Ambulance fleet status","Find patient Rahul","Schedule appointment for Priya with Dr. S. Kapoor"];
+
+/* Agent tools — each reads LIVE DB data */
+const TOOLS={
+  getStats:()=>{const b=DB.billing.reduce((a,x)=>a+x.amt,0);return {patients:DB.patients.length,appointments:DB.appointments.length,doctors:DB.doctors.length,billed:b,beds:DB.beds.reduce((a,x)=>a+x.total,0),occupied:DB.beds.reduce((a,x)=>a+x.occupied,0)};},
+  bedOccupancy:()=>DB.beds.map(b=>({ward:b.ward,type:b.type,occ:b.occupied,tot:b.total,pct:Math.round(b.occupied/b.total*100)})),
+  lowStockMeds:()=>DB.pharmacy.filter(m=>m.status!=='In Stock').map(m=>({name:m.name,stock:m.stock,status:m.status})),
+  outstandingBills:()=>{const out=DB.billing.filter(b=>b.status!=='Paid');return {count:out.length,total:out.reduce((a,b)=>a+b.amt,0),items:out.map(b=>({id:b.id,patient:b.patient,amt:b.amt,mode:b.pay,status:b.status}))};},
+  listAppointments:()=>DB.appointments.map(a=>({id:a.id,patient:a.patient,doc:a.doc,time:a.time,status:a.status})),
+  doctorAvailability:()=>DB.doctors.map(d=>({name:d.name,status:d.status,dept:d.dept})),
+  searchPatients:q=>{const t=(q||'').toLowerCase();return DB.patients.filter(p=>p.name.toLowerCase().includes(t)||p.phone.includes(t)||p.id.toLowerCase().includes(t)).map(p=>({id:p.id,name:p.name,dept:p.dept,status:p.status,phone:p.phone}));},
+  scheduleAppointment:(patient,doc)=>{const p=DB.patients.find(x=>x.name.toLowerCase().includes((patient||'').toLowerCase()));const d=DB.doctors.find(x=>x.name.toLowerCase().includes((doc||'').toLowerCase()));if(!p||!d)return {ok:false,reason:'Could not match patient or doctor'};const ap={id:nextId('appointments','AP-'),patient:p.name,dept:d.dept,doc:d.name,time:'09:00',status:'Confirmed'};DB.appointments.push(ap);saveDB();return {ok:true,appointment:ap};},
+  frontOfficeLog:()=>{const open=DB.frontOffice.filter(f=>f.status!=='Resolved');return {total:DB.frontOffice.length,open:open.length,items:DB.frontOffice.slice(0,5).map(f=>({type:f.type,name:f.name,purpose:f.purpose,status:f.status}))};},
+  ambulanceStatus:()=>({total:DB.ambulance.length,available:DB.ambulance.filter(a=>a.status==='Available').length,fleet:DB.ambulance.map(a=>({vehicle:a.vehicle,driver:a.driver,status:a.status}))}),
+  bloodBankStatus:()=>{const low=DB.bloodBank.filter(b=>b.units<5);return {total:DB.bloodBank.reduce((a,b)=>a+b.units,0),lowGroups:low.map(b=>({group:b.group,units:b.units})),all:DB.bloodBank.map(b=>({group:b.group,units:b.units,status:b.status}))};},
+  staffSummary:()=>({total:DB.staff.length,active:DB.staff.filter(s=>s.status==='Active').length,onLeave:DB.staff.filter(s=>s.status==='On Leave').length,roles:DB.staff.reduce((m,s)=>{m[s.role]=(m[s.role]||0)+1;return m;},{})}),
+  payrollStatus:()=>{const pend=DB.payroll.filter(p=>p.status!=='Paid');return {total:DB.payroll.reduce((a,p)=>a+p.net,0),pending:pend.reduce((a,p)=>a+p.net,0),count:pend.length,items:pend.map(p=>({emp:p.employee,month:p.month,net:p.net,status:p.status}))};}
+};
+const TOOL_LABEL={getStats:'hospital stats',bedOccupancy:'bed occupancy',lowStockMeds:'pharmacy low-stock',outstandingBills:'outstanding bills',listAppointments:"today's appointments",doctorAvailability:'doctor availability',searchPatients:'patient search',scheduleAppointment:'schedule appointment',frontOfficeLog:'front office log',ambulanceStatus:'ambulance fleet',bloodBankStatus:'blood bank',staffSummary:'staff summary',payrollStatus:'payroll status'};
+
+function planTools(q){
+  q=(q||'').toLowerCase();let tools=[];
+  if(/schedule.*appointment|book.*appointment/.test(q))return ['scheduleAppointment'];
+  if(/(?:find|search|lookup)\s+(?:patient\s+)?[a-z]/.test(q))return ['searchPatients'];
+  if(/bed|occup|ward|icu|ccu|capacity/.test(q))tools.push('bedOccupancy');
+  if(/stock|medic|pharmac|low stock|out of stock|restock/.test(q))tools.push('lowStockMeds');
+  if(/bill|outstanding|revenue|invoice|insurance|collect|payment/.test(q))tools.push('outstandingBills');
+  if(/appointment|queue/.test(q))tools.push('listAppointments');
+  if(/doctor|specialist|coverage/.test(q))tools.push('doctorAvailability');
+  if(/front office|enquiry|visitor|complaint|reception|feedback/.test(q))tools.push('frontOfficeLog');
+  if(/ambulance|vehicle|fleet|dispatch/.test(q))tools.push('ambulanceStatus');
+  if(/blood|donor|plasma|transfusion/.test(q))tools.push('bloodBankStatus');
+  if(/staff|hr|employee|headcount|manpower|nurse|technician/.test(q))tools.push('staffSummary');
+  if(/payroll|salary|wages|compensation/.test(q))tools.push('payrollStatus');
+  if(tools.length===0&&/overview|briefing|brief|sitrep|how (is|are)|doing|today|summary|status|hospital/.test(q))tools=['getStats','bedOccupancy','lowStockMeds','outstandingBills','bloodBankStatus','staffSummary'];
+  if(tools.length===0)tools=['getStats'];
+  return tools;
+}
+
+function synthesize(q,plan,obs){
+  const has=t=>plan.includes(t);
+  let out=[];
+  if(has('scheduleAppointment')){const r=obs.scheduleAppointment;if(r&&r.ok){out.push(`<b>Appointment scheduled.</b> ${r.appointment.patient} with ${r.appointment.doc} at ${r.appointment.time} (${r.appointment.id}). Status: Confirmed. The live appointments list has been updated.`);}else out.push(`<b>Could not schedule.</b> ${r?r.reason:'Please specify a patient and a doctor, e.g. "schedule appointment for Priya with Dr. S. Kapoor".'}`);return out.join(' ');}
+  if(has('getStats')){const s=obs.getStats;const pct=Math.round(s.occupied/s.beds*100);out.push(`Nexus Medical Center currently has <b>${s.patients} patients</b> on record, <b>${s.appointments} appointments</b>, <b>${s.doctors} doctors</b>, and <b>${pct}%</b> bed occupancy (${s.occupied}/${s.beds}). Total billed: <b>₹${s.billed.toLocaleString()}</b>.`);}
+  if(has('bedOccupancy')){const b=obs.bedOccupancy;const crit=b.filter(x=>x.pct>=85);out.push(`Bed occupancy: ${b.map(x=>`${x.ward} ${x.occ}/${x.tot} (${x.pct}%)`).join('; ')}.`+(crit.length?` <b>Critical wards:</b> ${crit.map(x=>x.ward).join(', ')} — minimal buffer; review discharge planning.`:' No ward is at critical capacity.'));}
+  if(has('lowStockMeds')){const m=obs.lowStockMeds;out.push(m.length?`Pharmacy alerts: ${m.map(x=>`${x.name} (${x.stock} units, ${x.status})`).join('; ')}. <b>Recommend restocking within 24h.</b>`:'Pharmacy is healthy — all medicines in stock.');}
+  if(has('outstandingBills')){const o=obs.outstandingBills;out.push(o.count?`Outstanding: <b>₹${o.total.toLocaleString()}</b> across ${o.count} invoices — ${o.items.map(x=>`${x.id} ₹${x.amt} (${x.mode}/${x.status})`).join(', ')}. <b>Insurance follow-up recommended.</b>`:'No outstanding invoices — all bills settled.');}
+  if(has('listAppointments')){const a=obs.listAppointments;out.push(`Today's appointments (${a.length}): ${a.map(x=>`${x.time} ${x.patient} → ${x.doc} [${x.status}]`).join('; ')}.`);}
+  if(has('doctorAvailability')){const d=obs.doctorAvailability;const av=d.filter(x=>x.status==='Available').length;out.push(`Doctor availability: ${av} of ${d.length} available. ${d.filter(x=>x.status!=='Available').map(x=>`${x.name} (${x.status})`).join('; ')||'All on duty.'}`);}
+  if(has('searchPatients')){const term=q.match(/(?:find|search(?:\s+for)?|lookup)\s+(?:patient\s+)?(.+)/i);const t=term?term[1].replace(/\s+with.*$/i,'').trim():'';const r=obs.searchPatients;if(r.length){out.push(`Found <b>${r.length}</b> patient(s): ${r.map(x=>`${x.name} (${x.id}, ${x.dept}, ${x.status}, ${x.phone})`).join('; ')}.`);}else out.push(`No patient matched "${t}". Try a name, phone or patient ID.`);}
+  if(has('frontOfficeLog')){const f=obs.frontOfficeLog;out.push(`Front office: ${f.total} entries today, ${f.open} unresolved. Recent: ${f.items.map(x=>`${x.type} — ${x.name} (${x.purpose}, ${x.status})`).join('; ')}.`);}
+  if(has('ambulanceStatus')){const a=obs.ambulanceStatus;out.push(`Ambulance fleet: ${a.available} of ${a.total} available — ${a.fleet.map(x=>`${x.vehicle} (${x.status})`).join('; ')}.`);}
+  if(has('bloodBankStatus')){const b=obs.bloodBankStatus;out.push(`Blood bank: ${b.total} units total.`+(b.lowGroups.length?` <b>Low/critical groups:</b> ${b.lowGroups.map(x=>`${x.group} (${x.units}u)`).join(', ')} — arrange a donor drive or procurement.`:' All groups adequately stocked.'));}
+  if(has('staffSummary')){const s=obs.staffSummary;out.push(`Staff: ${s.total} total, ${s.active} active, ${s.onLeave} on leave.`);}
+  if(has('payrollStatus')){const p=obs.payrollStatus;out.push(p.count?`Payroll: <b>₹${p.pending.toLocaleString()}</b> pending across ${p.count} employees (${p.items.map(x=>`${x.emp} ${x.month} ₹${x.net}`).join('; ')}). <b>Process salaries to close the month.</b>`:'Payroll fully paid for the period.');}
+  return out.join(' ')||'I analyzed the live hospital data. Ask about beds, pharmacy, billing, appointments, patients, front office, ambulance, blood bank, staff or payroll.';
+}
+
+let aiTab_='chat';
+function aiTab(t){aiTab_=t;$('#tabChat').classList.toggle('active',t==='chat');$('#tabBrief').classList.toggle('active',t==='brief');renderAIBody();}
+function renderAIBody(){
+  if(aiTab_==='brief'){$('#aibody').innerHTML=`<div class="aipad briefing">${REAL_BRIEFING}</div>`;$('#chips').innerHTML='';$('#aifoot').style.display='none';return;}
+  if(!window._chat)window._chat=[{role:'ai',html:'Hi, I\'m <b>Nexa</b>, your agentic operations assistant. I plan, call tools over your <i>live</i> hospital data, and respond with analysis. Try a suggestion below.'}];
+  renderChat();$('#chips').innerHTML=AICHIPS.map(c=>`<span class="chip" onclick="document.getElementById('aiinput').value=this.textContent;sendAI()">${c}</span>`).join('');$('#aifoot').style.display='flex';
+}
+function renderChat(){$('#aibody').innerHTML=`<div class="aipad chat">${window._chat.map(m=>m.role==='trace'?`<div class="trace">${m.html}</div>`:`<div class="msg ${m.role}">${m.html}</div>`).join('')}</div>`;const b=$('#aibody');b.scrollTop=b.scrollHeight;}
+function openAI(){$('#aidrawer').classList.add('open');aiTab(aiTab_);}
+function closeAI(){$('#aidrawer').classList.remove('open');}
+
+function sendAI(){
+  const q=$('#aiinput').value.trim();if(!q)return;$('#aiinput').value='';
+  window._chat.push({role:'user',html:q.replace(/</g,'&lt;')});
+  renderChat();
+  // agent loop: plan -> tools -> synthesize
+  const plan=planTools(q);
+  const trace=['<div class="step"><b>Plan:</b> '+plan.map(t=>TOOL_LABEL[t]).join(' → ')+'</div>'];
+  window._chat.push({role:'trace',html:trace[0]});renderChat();
+  const obs={};
+  let i=0;
+  function step(){
+    if(i>=plan.length){
+      // synthesize
+      const args=extractArgs(q,plan);
+      const answer=synthesize(q,plan,obs);
+      window._chat.push({role:'ai',html:answer});
+      renderChat();
+      return;
+    }
+    const t=plan[i];i++;
+    let res,args=[];
+    if(t==='searchPatients'){const m=q.match(/(?:find|search(?:\s+for)?|lookup)\s+(?:patient\s+)?(.+)/i);args=[m?m[1].replace(/\s+with.*$/i,'').trim():''];}
+    else if(t==='scheduleAppointment'){const pm=q.match(/(?:for|patient)\s+(.+?)(?:\s+(?:with|doctor)\s+|$)/i);const dm=q.match(/(?:with|doctor)\s+(.+)$/i);args=[pm?pm[1].trim():'',dm?dm[1].trim():''];}
+    res=TOOLS[t](...args);obs[t]=res;
+    const summary=JSON.stringify(res).slice(0,180);
+    window._chat.push({role:'trace',html:`<div class="step"><b>Tool:</b> ${TOOL_LABEL[t]}</div><span class="toolres">${summary}${JSON.stringify(res).length>180?'…':''}</span>`});
+    renderChat();
+    setTimeout(step,450);
+  }
+  setTimeout(step,400);
+}
+function extractArgs(){return null;}
+
+$('#aiinput').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendAI();}});
+$('#aiinput').addEventListener('input',function(){this.style.height='auto';this.style.height=Math.min(this.scrollHeight,90)+'px';});
+
+/* ============================ INIT ============================ */
+loadDB();
+</script>
+</body>
+</html>
